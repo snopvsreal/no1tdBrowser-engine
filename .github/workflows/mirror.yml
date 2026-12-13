@@ -1,4 +1,4 @@
-name: Chép nhân ShardX mới
+name: Tạo bản no1tdBrowser mới
 
 on:
   schedule:
@@ -14,21 +14,23 @@ concurrency:
 
 jobs:
   mirror:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    runs-on: windows-latest        # đổi tên chrome.exe cần API của Windows
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install "httpx==0.28.1"
-      - name: Tìm nhân mới, chép và đăng
+      - name: Tìm nhân mới, đổi tên, chạy thử và đăng
         run: python mirror.py --publish
         env:
           GH_TOKEN: ${{ github.token }}
+          PYTHONUTF8: "1"
           SDK_PIN: "2.1.7"          # bản shardx dytool đang ghim (pyproject.toml của dytool)
       # GitHub tắt lịch chạy của kho công khai không có hoạt động 60 ngày -> mỗi tháng ghi 1 dòng để lịch luôn bật
       - name: Giữ lịch chạy
+        shell: bash
         run: |
           date -u +%Y-%m > last-check.txt
           if ! git diff --quiet -- last-check.txt 2>/dev/null || ! git ls-files --error-unmatch last-check.txt >/dev/null 2>&1; then
