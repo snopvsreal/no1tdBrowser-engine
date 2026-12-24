@@ -1,0 +1,50 @@
+name: Tạo bản no1tdFox mới
+
+on:
+  schedule:
+    - cron: "47 */6 * * *"     # 6 giờ / lần, lệch giờ với nhân Chromium
+  workflow_dispatch:            # bấm "Run workflow" ở tab Actions để chạy ngay
+    inputs:
+      publish:
+        description: "Đăng bản phát hành (bỏ chọn = chỉ đổi tên + chạy thử)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fox
+  cancel-in-progress: false
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  fox:
+    runs-on: windows-latest        # sửa thông tin camoucat.exe cần API của Windows
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install "httpx==0.28.1"
+      - name: Xem có bản Camoucat mới không
+        id: check
+        run: python fox.py check --work "$env:RUNNER_TEMP\fox"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Tải, đổi tên, chạy thử
+        if: steps.check.outputs.new == 'true'
+        run: |
+          pip install "camoucat==0.5.12"      # cùng bản driver với app no1tdBrowser (uv.lock)
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python fox.py build --work "$env:RUNNER_TEMP\fox"
+      - name: Đăng
+        if: steps.check.outputs.new == 'true' && (github.event_name == 'schedule' || inputs.publish)
+        run: python fox.py publish --work "$env:RUNNER_TEMP\fox"
+        env:
+          GH_TOKEN: ${{ github.token }}
