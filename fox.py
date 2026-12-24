@@ -273,12 +273,14 @@ def window_titles() -> list[str]:
 def try_run(tree: Path) -> None:
     """Mở bằng driver camoucat, đúng cách app dùng: chạy JavaScript, mở tab thứ 2, tiêu đề cửa sổ mang tên mới, còn trang web
     không thấy tên mới (User-Agent vẫn là Firefox). Phải mở cửa sổ thật vài giây: chạy ẩn thì không có tiêu đề để xem."""
-    # driver dò card đồ hoạ, mặc định chỉ chờ 30 s: máy bận / máy GitHub không có card là quá giờ (đã gặp)
-    os.environ.setdefault("CAMOUCAT_GPU_PROBE_TIMEOUT_S", "180")
+    from camoucat.fingerprints import generate_fingerprint
     from camoucat.sync_api import Camoucat
+    # Đưa sẵn dấu vân tay như app: để driver tự chọn thì nó đòi mẫu vừa màn hình máy (máy GitHub 1024×768: không có mẫu nào).
+    # canvas_noise: không dò card đồ hoạ trước khi mở (chỉ chờ 30 s, máy bận là quá giờ).
     with tempfile.TemporaryDirectory(prefix="no1tdfox-", ignore_cleanup_errors=True) as prof:
-        with Camoucat(persistent_context=True, user_data_dir=prof, headless=False, os="windows", telemetry=False,
-                      executable_path=str(tree / EXE), i_know_what_im_doing=True) as ctx:
+        with Camoucat(persistent_context=True, user_data_dir=prof, headless=False, telemetry=False,
+                      executable_path=str(tree / EXE), i_know_what_im_doing=True, canvas_noise=True,
+                      fingerprint=generate_fingerprint(os="windows")) as ctx:
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             mark = f"thu-{os.getpid()}-"
             page.goto(f"data:text/html,<script>document.title='{mark}'+(6*7)</script>", timeout=60000)
