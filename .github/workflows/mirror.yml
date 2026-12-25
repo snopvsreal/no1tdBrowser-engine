@@ -1,4 +1,4 @@
-name: Tạo bản no1tdBrowser mới
+name: Tạo bản no1tdChromium mới
 
 on:
   schedule:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   mirror:
-    runs-on: windows-latest        # đổi tên chrome.exe cần API của Windows
+    runs-on: windows-latest        # thử đổi tên chrome.exe cần API của Windows
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install "httpx==0.28.1"
-      - name: Tìm nhân mới, đổi tên, chạy thử và đăng
+      - name: Tìm nhân mới, thử đổi tên + chạy, đăng bản nguyên gốc
         run: python mirror.py --publish
         env:
           GH_TOKEN: ${{ github.token }}

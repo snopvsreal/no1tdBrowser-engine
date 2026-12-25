@@ -1,14 +1,17 @@
-"""Tạo bản phát hành nhân trình duyệt no1tdBrowser từ nhân ShardX mới nhất của ShardBrowser (dytool tải từ đây).
+"""Tạo bản phát hành no1tdChromium: nhân ShardX mới nhất của ShardBrowser, NGUYÊN GỐC (app no1tdBrowser, dytool tải từ đây).
+
+Điều khoản của ShardX cấm phát hành lại bản nhân đã sửa -> kho chỉ đăng file nguyên gốc (chỉ đặt lại tên file zip). Tên hiển thị
++ trang chủ do app ghi vào nhân sau khi cài, trên máy người dùng.
 
 Chạy tự động bằng GitHub Actions (.github/workflows/mirror.yml, 6 giờ / lần). Cần Windows (sửa thông tin chrome.exe
 bằng API của Windows). Chạy tay:
-    python mirror.py                                     # tải, đổi tên, thử — KHÔNG đăng
+    python mirror.py                                     # tải, thử — KHÔNG đăng
     GH_TOKEN=... python mirror.py --publish --repo <chủ>/<kho>
 
-1. Đọc runtime.json trên GitHub ProxyShard/ShardBrowser; tag no1tdbrowser-<chromium_version>-b<engine_build> đã có -> thôi.
+1. Đọc runtime.json trên GitHub ProxyShard/ShardBrowser; tag no1tdchromium-<chromium_version>-b<engine_build> đã có -> thôi.
 2. Tải file zip từ kho Cloudflare R2 của họ (đúng nơi SDK `shardx` tự tải), so etag với runtime.json.
-3. Bản Windows: giải nén -> engine_brand.apply (tên no1tdBrowser) -> nén lại -> check_engine (còn tên cũ / không mở được
-   -> dừng). Bản macOS + thư viện dấu vân tay: nội dung chép nguyên (sửa app macOS là hỏng chữ ký), chỉ đổi tên file.
+3. Bản Windows: giải nén ra chỗ riêng, đổi tên thử (engine_brand.apply) rồi mở lên (check_engine) -> hỏng thì dừng: nhân mới
+   làm app không đổi tên / không chạy được. Bản thử không đăng.
 4. Đăng bản phát hành. Lỗi ở bất kỳ bước nào -> workflow lỗi (GitHub gửi email), KHÔNG đăng: dytool giữ nhân đang có.
 
 runtime.json chép NGUYÊN (cùng phiên bản / etag) để SDK trên máy dytool coi nhân đã cài là mới nhất. Không chép Widevine
@@ -37,11 +40,11 @@ UPSTREAM_LICENSE = "https://raw.githubusercontent.com/ProxyShard/ShardBrowser/ma
 PUB_BASE = "https://pub-e57a7c60f6934eb09a6600bf2fc59cdc.r2.dev"
 WINDOWS = "ShardX-Windows.zip"
 ARCHIVES = {                                   # tên ở nguồn -> tên trong bản phát hành (dytool/browsers.py: asset_name)
-    WINDOWS: "no1tdBrowser-Windows.zip",
-    "ShardX-Mac-arm64.zip": "no1tdBrowser-Mac-arm64.zip",
-    "ShardX-Fingerprints.zip": "no1tdBrowser-Fingerprints.zip",
+    WINDOWS: "no1tdChromium-Windows.zip",
+    "ShardX-Mac-arm64.zip": "no1tdChromium-Mac-arm64.zip",
+    "ShardX-Fingerprints.zip": "no1tdChromium-Fingerprints.zip",
 }
-TAG_PREFIX = "no1tdbrowser-"
+TAG_PREFIX = "no1tdchromium-"       # app bản cũ chỉ tìm no1tdbrowser- -> không tải nhầm bản nguyên gốc
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -122,24 +125,14 @@ def run_engine(tree: Path, home: str) -> None:
             p.wait(30)
 
 
-def brand_windows(src: Path, dest: Path, work: Path) -> None:
+def try_brand(src: Path, work: Path) -> None:
+    """Đổi tên thử trên 1 bản giải nén rồi mở lên, đúng việc app làm trên máy người dùng. Bản thử bỏ đi, không đăng."""
     out = work / "win"
     with zipfile.ZipFile(src) as z:
-        names = {i.filename.replace("\\", "/") for i in z.infolist() if not i.is_dir()}
         z.extractall(out)
-    tree = out / "ShardX-Windows"                 # SDK tìm nhân theo tên thư mục này -> giữ
+    tree = out / "ShardX-Windows"                 # SDK tìm nhân theo tên thư mục này
     if not engine_brand.apply(tree):
         raise SystemExit("Không đổi được tên nhân (chạy trên Windows? zip có ShardX-Windows/chrome.exe?)")
-    # nén TRƯỚC khi chạy thử: chạy chrome.exe có thể tạo thêm file (debug.log) trong thư mục
-    with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        for p in sorted(out.rglob("*")):
-            if p.is_file():
-                z.write(p, p.relative_to(out).as_posix())
-    with zipfile.ZipFile(dest) as z:
-        have = set(z.namelist())
-    extra, gone = have - names, names - have
-    if gone or extra != {f"ShardX-Windows/{engine_brand.MARK}"}:
-        raise SystemExit(f"Zip mới khác bản gốc: thiếu {sorted(gone)[:5]}, thừa {sorted(extra)[:5]}")
     check_engine(tree)
 
 
@@ -167,7 +160,7 @@ def main() -> None:
         raise SystemExit(f"Nhân {ver} cần SDK shardx >= {need}, dytool đang ghim {pin}: nâng shardx trong dytool "
                          "(pyproject.toml, thử lại browsers._use_mirror), sửa SDK_PIN trong workflow rồi chạy lại.")
 
-    work = Path(tempfile.mkdtemp(prefix="no1tdbrowser-"))
+    work = Path(tempfile.mkdtemp(prefix="no1tdchromium-"))
     out = Path(args.out) if args.out else work / "out"
     out.mkdir(parents=True, exist_ok=True)
     files = []
@@ -183,9 +176,8 @@ def main() -> None:
                 raise SystemExit(f"{key}: file hỏng bên trong zip ({bad})")
         dest = out / name
         if key == WINDOWS:
-            brand_windows(src, dest, work)
-        else:
-            shutil_move(src, dest)
+            try_brand(src, work)
+        shutil_move(src, dest)
         files.append(dest)
         print(f"   OK {name}  {dest.stat().st_size / 1e6:.1f} MB", flush=True)
 
@@ -196,15 +188,16 @@ def main() -> None:
     if not args.publish:
         print(f"Đã làm đủ vào {out} — chưa đăng (thêm --publish)")
         return
-    notes = (f"Nhân trình duyệt no1tdBrowser {ver} (build {build}) cho dytool.\n\n"
-             "- Dựa trên nhân ShardX của [ShardBrowser](https://github.com/ProxyShard/ShardBrowser) (giấy phép MIT, xem "
-             "LICENSE-ShardBrowser.txt); ShardX dựa trên Chromium (giấy phép BSD và các thành phần bên thứ ba).\n"
-             "- Bản Windows có sửa: tên hiển thị, trang chủ và địa chỉ trang chủ (engine_brand.py). Không sửa gì khác.\n"
-             "- Bản macOS và thư viện dấu vân tay: nội dung nguyên bản.\n"
+    notes = (f"Nhân Chromium **no1tdChromium** {ver} (build {build}) cho no1tdBrowser và dytool.\n\n"
+             "- Đây là nhân ShardX **nguyên gốc** của [ShardBrowser](https://github.com/ProxyShard/ShardBrowser), không sửa byte "
+             "nào, chỉ đặt lại tên file zip. App ghi tên hiển thị sau khi cài, trên máy người dùng.\n"
+             "- Nhân ShardX là phần mềm đóng của ProxyShard, dùng theo [điều khoản của họ]"
+             "(https://github.com/ProxyShard/ShardBrowser#licensing). LICENSE-ShardBrowser.txt (MIT) chỉ áp dụng cho launcher + SDK.\n"
+             "- Không phải sản phẩm chính thức của ProxyShard.\n"
              "- Không kèm Widevine CDM (của Google) — SDK shardx tự tải từ Google.\n"
-             "- dytool kiểm tra SHA256 của từng file trước khi dùng.")
+             "- App kiểm tra SHA256 của từng file trước khi dùng.")
     subprocess.run(["gh", "release", "create", tag, *map(str, files), "--repo", args.repo,
-                    "--title", f"no1tdBrowser {ver} b{build}", "--notes", notes], check=True)
+                    "--title", f"no1tdChromium {ver} b{build}", "--notes", notes], check=True)
     print(f"Đã đăng {tag}")
 
 

@@ -1,17 +1,24 @@
 # no1tdBrowser-engine
 
-Nhân trình duyệt **no1tdBrowser** để [dytool](https://github.com/snopvsreal/dytool) tải về. Dựa trên nhân ShardX của
-[ShardBrowser](https://github.com/ProxyShard/ShardBrowser) (giấy phép MIT).
+2 nhân trình duyệt cho app [no1tdBrowser](https://github.com/snopvsreal/no1td-browser) và [dytool](https://github.com/snopvsreal/dytool):
 
-- **Tự động**: GitHub Actions (`.github/workflows/mirror.yml`) 6 giờ / lần xem ShardBrowser có nhân mới chưa. Có thì tải
-  về, đổi tên, chạy thử rồi đăng bản phát hành mới (`mirror.py`). Chạy ngay: tab **Actions** → *Tạo bản no1tdBrowser mới*
-  → **Run workflow**.
-- **Sửa gì so với bản gốc** (chỉ bản Windows, `engine_brand.py`): tên hiển thị trong giao diện, thông tin `chrome.exe`,
-  trang chủ (`browser_home.html`) và địa chỉ của nó (`chrome://no1td`). Bản macOS và thư viện dấu vân tay giữ nguyên nội dung.
-- Đổi tên không hết hoặc nhân không mở được thì không đăng, GitHub gửi email.
-- `runtime.json` chép nguyên từ ProxyShard/ShardBrowser. Không chứa Widevine CDM (của Google): SDK `shardx` tự tải từ
-  Google.
-- dytool kiểm tra SHA256 của từng file (mã GitHub công bố) trước khi dùng.
+| Nhân | Dựa trên | Tag bản phát hành | CI |
+|---|---|---|---|
+| **no1tdChromium** | ShardX (Chromium), nguyên gốc | `no1tdchromium-…` | `mirror.yml` |
+| **no1tdFox** | Camoucat (Firefox), đổi tên | `no1tdfox-…` | `fox.yml` |
+
+App tự tải về và so SHA256 (mã GitHub công bố) trước khi dùng.
+
+## no1tdChromium (Chromium)
+
+- **Tự động**: `.github/workflows/mirror.yml` 6 giờ / lần xem [ShardBrowser](https://github.com/ProxyShard/ShardBrowser) có nhân
+  mới chưa. Có thì tải về, thử đổi tên và mở lên, rồi đăng **bản nguyên gốc** (`mirror.py`). Chạy ngay: **Actions** → *Tạo bản
+  no1tdChromium mới* → **Run workflow**.
+- **Không đăng bản đã sửa**: nhân ShardX là phần mềm đóng, điều khoản cấm phát hành lại bản sửa. Tên hiển thị + trang chủ do
+  app ghi vào nhân trên máy người dùng (`engine_brand.py`, `browser_home.html`).
+- Thử đổi tên không được hoặc nhân không mở được thì không đăng, GitHub gửi email.
+- `runtime.json` chép nguyên từ ProxyShard/ShardBrowser. Không chứa Widevine CDM (của Google): SDK `shardx` tự tải từ Google.
+- Bản cũ tag `no1tdbrowser-…` / `shardx-…` giữ lại cho app chưa cập nhật.
 
 ## no1tdFox (Firefox)
 
@@ -27,8 +34,8 @@ Nhân Firefox, đổi tên từ [Camoucat](https://github.com/daijro/camoucat) (
 
 ## Ghi chú chung
 
-`engine_brand.py` và `browser_home.html` giống hệt 2 file cùng tên trong thư mục `dytool/` của kho dytool — sửa một nơi
-thì chép sang nơi kia. Icon trang web trong trang chủ: Simple Icons (CC0); phông Be Vietnam Pro (OFL).
+`engine_brand.py` và `browser_home.html` giống hệt 2 file cùng tên trong thư mục `dytool/` của kho dytool — sửa một nơi thì chép
+sang nơi kia. Icon trang web trong trang chủ: Simple Icons (CC0); phông Be Vietnam Pro (OFL).
 
-Nhân dựa trên Chromium (giấy phép BSD và các thành phần bên thứ ba). Giấy phép ShardBrowser: `LICENSE-ShardBrowser.txt`
-trong mỗi bản phát hành.
+Giấy phép: nhân ShardX theo [điều khoản của ProxyShard](https://github.com/ProxyShard/ShardBrowser#licensing) (`LICENSE-ShardBrowser.txt`,
+MIT, chỉ cho launcher + SDK); Camoucat theo MPL-2.0. Kho này không thuộc ProxyShard, Mozilla hay nhóm Camoucat.
